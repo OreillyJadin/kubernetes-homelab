@@ -1,0 +1,51 @@
+# Copy to terraform.tfvars (gitignored) and replace every example value.
+# The addresses below match docs/ and the Ansible inventory example.
+# They are RFC 1918 examples, not a record of a real LAN.
+
+proxmox_endpoint      = "https://192.168.1.10:8006/api2/json"
+proxmox_api_token     = "tofu@pve!homelab=00000000-0000-0000-0000-000000000000"
+proxmox_tls_insecure  = true
+proxmox_node_name     = "pve"
+vm_datastore          = "local-lvm"
+snippet_datastore     = "local"
+import_datastore      = "local"
+bridge                = "vmbr0"
+lan_cidr              = "192.168.1.0/24"
+ipv4_gateway          = "192.168.1.1"
+dns_servers           = ["192.168.1.1"]
+dns_domain            = "home.arpa"
+vm_user               = "jadin"
+ssh_public_key        = "ssh-ed25519 REPLACE_WITH_YOUR_SSH_PUBLIC_KEY homelab"
+template_vm_id        = 800
+
+# Budget for 16 GiB RAM and 6 cores / 12 threads.
+# Assigned to guests: 6 vCPU and 11264 MiB. The host keeps about 5 GiB and 6 threads.
+k3s_nodes = {
+  k3s-server = {
+    vm_id         = 801
+    cores         = 2
+    memory_mb     = 3072
+    disk_gb       = 32
+    ipv4_address  = "192.168.1.21/24"
+    startup_order = "10"
+    role          = "server"
+  }
+  k3s-worker-01 = {
+    vm_id         = 802
+    cores         = 2
+    memory_mb     = 4096
+    disk_gb       = 40
+    ipv4_address  = "192.168.1.22/24"
+    startup_order = "20"
+    role          = "worker"
+  }
+  k3s-worker-02 = {
+    vm_id         = 803
+    cores         = 2
+    memory_mb     = 4096
+    disk_gb       = 40
+    ipv4_address  = "192.168.1.23/24"
+    startup_order = "20"
+    role          = "worker"
+  }
+}

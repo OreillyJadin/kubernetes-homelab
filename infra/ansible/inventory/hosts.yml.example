@@ -1,0 +1,18 @@
+# Copy to inventory/hosts.yml (gitignored).
+# Addresses match infra/opentofu/terraform.tfvars.example.
+all:
+  children:
+    k3s:
+      vars:
+        ansible_user: jadin
+      children:
+        k3s_server:
+          hosts:
+            k3s-server:
+              ansible_host: 192.168.1.21
+        k3s_agents:
+          hosts:
+            k3s-worker-01:
+              ansible_host: 192.168.1.22
+            k3s-worker-02:
+              ansible_host: 192.168.1.23

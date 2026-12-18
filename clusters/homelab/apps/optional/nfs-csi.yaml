@@ -1,0 +1,32 @@
+# Left out of clusters/homelab/apps/kustomization.yaml on purpose.
+# Add `- optional/nfs-csi.yaml` there after the 1 TB export exists and
+# infrastructure/nfs-csi/values.yaml has the Proxmox host address.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nfs-csi
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: homelab
+  sources:
+    - repoURL: https://kubernetes-csi.github.io/csi-driver-nfs
+      chart: csi-driver-nfs
+      targetRevision: 4.13.6
+      helm:
+        releaseName: csi-driver-nfs
+        valueFiles:
+          - $values/infrastructure/nfs-csi/values.yaml
+    - repoURL: https://github.com/OreillyJadin/kubernetes-homelab
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

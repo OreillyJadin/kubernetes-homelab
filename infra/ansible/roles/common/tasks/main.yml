@@ -1,0 +1,23 @@
+- name: Install node packages
+  ansible.builtin.apt:
+    name:
+      - qemu-guest-agent
+      - open-iscsi
+      - nfs-common
+      - curl
+      - ca-certificates
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable the QEMU guest agent
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    enabled: true
+    state: started
+
+- name: Enable the iSCSI daemon
+  ansible.builtin.service:
+    name: iscsid
+    enabled: true
+    state: started

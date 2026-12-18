@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab
+  namespace: argocd
+spec:
+  description: Homelab platform and workloads from this repository.
+  sourceRepos:
+    - https://github.com/OreillyJadin/kubernetes-homelab
+    - https://kubernetes.github.io/ingress-nginx
+    - https://bitnami.github.io/sealed-secrets
+    - https://prometheus-community.github.io/helm-charts
+    - https://kubernetes-csi.github.io/csi-driver-nfs
+  destinations:
+    - namespace: "*"
+      server: https://kubernetes.default.svc
+  # Platform charts install CRDs and cluster roles. This project is the only
+  # one on a single-user cluster, so the whitelist is the whole API.
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

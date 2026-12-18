@@ -1,0 +1,14 @@
+extends: default
+
+ignore: |
+  .git
+  **/.terraform
+  infra/ansible/**/*.j2
+
+rules:
+  line-length: disable
+  document-start: disable
+  comments: disable
+  comments-indentation: disable
+  truthy:
+    check-keys: false

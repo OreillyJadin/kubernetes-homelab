@@ -1,0 +1,25 @@
+# Optional. Not synced until clusters/homelab/apps/optional/nfs-csi.yaml
+# is added to the app-of-apps kustomization. Replace the example server
+# address with the Proxmox host before enabling it.
+# local-path stays the default StorageClass.
+
+externalSnapshotter:
+  enabled: false
+
+controller:
+  replicas: 1
+  enableSnapshotter: false
+
+storageClass:
+  create: true
+  name: nfs-bulk
+  parameters:
+    server: 192.168.1.10
+    share: /mnt/bulk/nfs/k8s
+    mountPermissions: "0777"
+  reclaimPolicy: Retain
+  volumeBindingMode: Immediate
+  mountOptions:
+    - nfsvers=4.2
+    - hard
+    - noatime

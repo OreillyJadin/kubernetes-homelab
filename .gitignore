@@ -1,0 +1,35 @@
+# OpenTofu / Terraform local state and caches. The lock file is committed.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ansible inventory and artifacts. Copy the *.example files into place.
+infra/ansible/inventory/hosts.yml
+infra/ansible/group_vars/all.yml
+infra/ansible/.kube/
+*.retry
+
+# Local credentials and cluster access. Never commit these.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig
+*.kubeconfig
+secrets/
+
+# Editor and OS noise.
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~

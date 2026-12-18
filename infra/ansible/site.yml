@@ -1,0 +1,60 @@
+- name: Prepare the Kubernetes nodes
+  hosts: k3s
+  become: true
+  roles:
+    - common
+
+- name: Install the K3s server
+  hosts: k3s_server
+  become: true
+  roles:
+    - k3s
+
+- name: Read the cluster join token
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Read the node token file
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: k3s_token_raw
+      no_log: true
+      retries: 30
+      delay: 10
+      until: k3s_token_raw is succeeded
+
+    - name: Store the node token on the server host
+      ansible.builtin.set_fact:
+        k3s_node_token: "{{ k3s_token_raw.content | b64decode | trim }}"
+      no_log: true
+
+- name: Install the K3s agents
+  hosts: k3s_agents
+  become: true
+  roles:
+    - k3s
+
+- name: Save a kubeconfig on the Ansible controller
+  hosts: k3s_server
+  become: true
+  tasks:
+    - name: Read the server kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: k3s_kubeconfig
+
+    - name: Create the local kubeconfig directory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/.kube"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Write the local kubeconfig
+      ansible.builtin.copy:
+        content: "{{ k3s_kubeconfig.content | b64decode | replace('127.0.0.1', hostvars[inventory_hostname].ansible_host) }}"
+        dest: "{{ playbook_dir }}/.kube/config"
+        mode: "0600"
+      delegate_to: localhost
+      become: false

@@ -1,0 +1,22 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+ssh_pwauth: false
+packages:
+  - qemu-guest-agent
+  - open-iscsi
+  - nfs-common
+  - curl
+  - ca-certificates
+users:
+  - name: "${vm_user}"
+    gecos: Homelab
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - "${ssh_public_key}"
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+  - systemctl enable --now iscsid
