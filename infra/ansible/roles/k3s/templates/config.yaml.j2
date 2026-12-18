@@ -1,0 +1,18 @@
+{% if k3s_role == 'server' %}
+write-kubeconfig-mode: "0640"
+tls-san:
+{% for name in k3s_tls_san %}
+  - "{{ name }}"
+{% endfor %}
+disable:
+{% for component in k3s_disable %}
+  - {{ component }}
+{% endfor %}
+cluster-cidr: {{ k3s_cluster_cidr }}
+service-cidr: {{ k3s_service_cidr }}
+node-taint:
+  - "node-role.kubernetes.io/control-plane:NoSchedule"
+{% else %}
+server: "https://{{ hostvars[groups['k3s_server'][0]].ansible_host }}:6443"
+token: "{{ hostvars[groups['k3s_server'][0]].k3s_node_token }}"
+{% endif %}

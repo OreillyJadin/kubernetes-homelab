@@ -1,33 +1,63 @@
-    apiVersion: apps/v1
-    kind: Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkding
+  labels:
+    app.kubernetes.io/name: linkding
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: linkding
+  template:
     metadata:
-      name: linkding
+      labels:
+        app: linkding
+        app.kubernetes.io/name: linkding
     spec:
-      replicas: 1
-      selector:
-        matchLabels:
-          app: linkding
-      template:
-        metadata:
-          labels:
-            app: linkding
-        spec:
+      # The current image starts as root so supervisord can drop to www-data.
+      # Forcing runAsUser 33 prevents those background tasks from starting.
+      # fsGroup 33 keeps the data volume writable by that user.
+      securityContext:
+        fsGroup: 33
+      containers:
+        - name: linkding
+          image: sissbruecker/linkding:1.47.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9090
           securityContext:
-            fsGroup: 33
-            runAsUser: 33
-            runAsGroup: 33
-          containers:
-            - name: linkding
-              image: sissbruecker/linkding:1.31.0
-              ports:
-                - containerPort: 9090
-              securityContext:
-                allowPrivilegeEscalation: false
-
-              volumeMounts:
-                - name: linkding-data
-                  mountPath: /etc/linkding/data
-          volumes:
+            allowPrivilegeEscalation: false
+            seccompProfile:
+              type: RuntimeDefault
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
             - name: linkding-data
-              persistentVolumeClaim:
-                claimName: linkding-data-pvc
+              mountPath: /etc/linkding/data
+      volumes:
+        - name: linkding-data
+          persistentVolumeClaim:
+            claimName: linkding-data-pvc

@@ -1,0 +1,95 @@
+- name: Record whether this node is the server
+  ansible.builtin.set_fact:
+    k3s_role: "{{ 'server' if inventory_hostname in groups['k3s_server'] else 'agent' }}"
+
+- name: Create the k3s configuration directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0755"
+
+- name: Write the k3s server configuration
+  when: k3s_role == 'server'
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Write the k3s agent configuration
+  when: k3s_role == 'agent'
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0600"
+  no_log: true
+  notify: Restart k3s
+
+- name: Download the k3s installer
+  ansible.builtin.get_url:
+    url: https://get.k3s.io
+    dest: /usr/local/sbin/k3s-install.sh
+    mode: "0755"
+
+- name: Read the installed k3s version
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: k3s_version_cmd
+  changed_when: false
+  failed_when: false
+
+- name: Install k3s
+  when: k3s_version not in (k3s_version_cmd.stdout | default(''))
+  ansible.builtin.command:
+    argv:
+      - /usr/local/sbin/k3s-install.sh
+  environment:
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
+    INSTALL_K3S_EXEC: "{{ k3s_role }}"
+  register: k3s_install
+  changed_when: k3s_install.rc == 0
+
+- name: Wait for the Kubernetes API
+  when: k3s_role == 'server'
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: 6443
+    delay: 5
+    timeout: 300
+
+- name: Install sqlite3 on the server
+  when: k3s_role == 'server' and k3s_configure_backup
+  ansible.builtin.apt:
+    name: sqlite3
+    state: present
+
+- name: Install the database backup script
+  when: k3s_role == 'server' and k3s_configure_backup
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/backup-k3s-db.sh"
+    dest: /usr/local/sbin/backup-k3s-db.sh
+    mode: "0755"
+
+- name: Create the NFS backup mount point
+  when: k3s_role == 'server' and k3s_configure_backup
+  ansible.builtin.file:
+    path: /mnt/nfs-backups
+    state: directory
+    mode: "0755"
+
+- name: Mount the backup export
+  when: k3s_role == 'server' and k3s_configure_backup
+  ansible.posix.mount:
+    path: /mnt/nfs-backups
+    src: "{{ k3s_backup_nfs }}"
+    fstype: nfs
+    opts: nfsvers=4.2,nofail,_netdev
+    state: mounted
+
+- name: Schedule the database backup
+  when: k3s_role == 'server' and k3s_configure_backup
+  ansible.builtin.cron:
+    name: k3s sqlite backup
+    minute: "20"
+    hour: "3"
+    user: root
+    job: /usr/local/sbin/backup-k3s-db.sh

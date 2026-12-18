@@ -1,0 +1,21 @@
+controller:
+  replicaCount: 1
+  # The chart skips the PodDisruptionBudget when this is 0. A single replica
+  # cannot satisfy minAvailable: 1, so the budget is omitted on purpose.
+  minAvailable: 0
+  ingressClassResource:
+    name: nginx
+    default: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  service:
+    type: LoadBalancer
+    externalTrafficPolicy: Local
+  admissionWebhooks:
+    timeoutSeconds: 30
+  metrics:
+    enabled: false
